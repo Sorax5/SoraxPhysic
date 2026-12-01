@@ -17,7 +17,9 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -33,6 +35,7 @@ public class WorldPhysics {
     private final World world;
     private final WorldSimulation simulation;
     private final List<RigidBlock> blocks = new CopyOnWriteArrayList<>();
+    private final Set<Long> convertedChunks = new HashSet<>();
 
     public WorldPhysics(World world, WorldSimulation simulation) {
         this.world = world;
@@ -129,7 +132,9 @@ public class WorldPhysics {
         blocks.add(rigidBlock);
 
         Chunk chunk = location.getChunk();
-        convertRegion(chunk.getX() * 16, 0, chunk.getZ() * 16, chunk.getX() * 16 + 16, 256, chunk.getZ() * 16 + 16);
+        if (convertedChunks.add(chunk.getChunkKey())) {
+            convertRegion(chunk.getX() * 16, 0, chunk.getZ() * 16, chunk.getX() * 16 + 16, 256, chunk.getZ() * 16 + 16);
+        }
         return rigidBlock;
     }
 
@@ -153,6 +158,7 @@ public class WorldPhysics {
             block.getInteraction().remove();
         }
         blocks.clear();
+        convertedChunks.clear();
     }
 
     /**
