@@ -14,9 +14,13 @@ import dev.jorel.commandapi.CommandAPICommand;
 import dev.jorel.commandapi.arguments.*;
 import fr.phylisiumstudio.soraxPhysic.PhysicsManager;
 import fr.phylisiumstudio.soraxPhysic.physics.WorldPhysics;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.stream.Stream;
 
 public class PhysicsCommands {
@@ -78,17 +82,13 @@ public class PhysicsCommands {
                                         throw new IllegalArgumentException("Please make a WorldEdit selection first");
                                     }
 
-                                    // get block in the region
+                                    Map<Location, BlockData> solids = new LinkedHashMap<>();
                                     for (BlockVector3 blockVector3 : region) {
                                         Block block = bukkitWorld.getBlockAt(blockVector3.x(), blockVector3.y(), blockVector3.z());
-
-                                        if (block.getType().isAir()) {
-                                            continue;
+                                        if (!block.getType().isAir()) {
+                                            solids.put(block.getLocation(), block.getBlockData());
                                         }
-
-                                        worldPhysics.createBox(block.getLocation(), block.getBlockData(), 1, 1, 1, 1);
                                     }
-
 
                                     try (EditSession editSession = session.createEditSession(wePlayer)) {
                                         BlockState blockState = BukkitAdapter.adapt(Material.AIR.createBlockData());
@@ -96,6 +96,8 @@ public class PhysicsCommands {
                                     } catch (MaxChangedBlocksException e) {
                                         throw new IllegalArgumentException("Too many blocks to change");
                                     }
+
+                                    solids.forEach((location, data) -> worldPhysics.createBox(location, data, 1, 1, 1, 1));
 
                                     player.sendMessage("Selection converted");
                                 })
