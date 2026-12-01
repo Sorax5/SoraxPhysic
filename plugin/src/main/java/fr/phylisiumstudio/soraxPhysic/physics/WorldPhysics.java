@@ -156,7 +156,7 @@ public class WorldPhysics {
     }
 
     /**
-     * Add the surface blocks of a region as a static body. Bounds may be given in any order; max is exclusive.
+     * Add the solid blocks of a region as a static body. Bounds may be given in any order; max is exclusive.
      */
     public void convertRegion(int x1, int y1, int z1, int x2, int y2, int z2) {
         int minX = Math.min(x1, x2), minY = Math.min(y1, y2), minZ = Math.min(z1, z2);
@@ -168,7 +168,7 @@ public class WorldPhysics {
                     return (x, y, z) -> snapshot.getBlockType(x & 15, y, z & 15).isAir();
                 });
 
-        TerrainConverter.surfaceBoxes(minX, minY, minZ, maxX, maxY, maxZ, air).ifPresent(terrain ->
+        TerrainConverter.solidBoxes(minX, minY, minZ, maxX, maxY, maxZ, air).ifPresent(terrain ->
                 simulation.add(new BodyDefinition(terrain, 0, new Vector3f(), new Quaternionf(), RESTITUTION, FRICTION)));
     }
 
