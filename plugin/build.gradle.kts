@@ -21,6 +21,14 @@ dependencies {
 
     implementation("dev.jorel:commandapi-paper-shade:12.1.0")
     implementation("cz.advel.jbullet:jbullet:20101010-1")
+
+    implementation(project(":api"))
+    runtimeOnly(project(":engine-bullet"))
+
+    testImplementation(project(":engine-bullet"))
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {
@@ -54,6 +62,10 @@ tasks {
 
     assemble {
         dependsOn(shadowJar)
+    }
+
+    test {
+        useJUnitPlatform()
     }
 
     runServer {
