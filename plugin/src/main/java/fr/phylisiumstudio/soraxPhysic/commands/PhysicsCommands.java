@@ -12,18 +12,11 @@ import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.block.BlockState;
 import dev.jorel.commandapi.CommandAPICommand;
 import dev.jorel.commandapi.arguments.*;
-import fr.phylisiumstudio.logic.WorldPhysics;
 import fr.phylisiumstudio.soraxPhysic.PhysicsManager;
-import fr.phylisiumstudio.soraxPhysic.models.RigidBlock;
+import fr.phylisiumstudio.soraxPhysic.physics.WorldPhysics;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
 
-import javax.vecmath.Vector3f;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 public class PhysicsCommands {
@@ -85,8 +78,6 @@ public class PhysicsCommands {
                                         throw new IllegalArgumentException("Please make a WorldEdit selection first");
                                     }
 
-                                    Map<Block, RigidBlock> bodies = new HashMap<>();
-
                                     // get block in the region
                                     for (BlockVector3 blockVector3 : region) {
                                         Block block = bukkitWorld.getBlockAt(blockVector3.x(), blockVector3.y(), blockVector3.z());
@@ -95,29 +86,9 @@ public class PhysicsCommands {
                                             continue;
                                         }
 
-                                        RigidBlock body = worldPhysics.createBox(block.getLocation(), block.getBlockData(), 1, 1, 1, 1);
-                                        bodies.put(block, body);
+                                        worldPhysics.createBox(block.getLocation(), block.getBlockData(), 1, 1, 1, 1);
                                     }
 
-                                    bodies.forEach((block, body) -> {
-                                        List<Block> blocks = new ArrayList<>();
-                                        blocks.add(block.getRelative(1, 0, 0));
-                                        blocks.add(block.getRelative(-1, 0, 0));
-                                        blocks.add(block.getRelative(0, 1, 0));
-                                        blocks.add(block.getRelative(0, -1, 0));
-
-                                        for (Block block1 : blocks) {
-                                            // if block is in bodies
-                                            if (bodies.containsKey(block1)) {
-                                                BlockFace blockFace = block.getFace(block1);
-                                                assert blockFace != null;
-                                                BlockFace oppositeFace = blockFace.getOppositeFace();
-                                                assert oppositeFace != null;
-
-                                                worldPhysics.linkRigidBlock(bodies.get(block), bodies.get(block1));
-                                            }
-                                        }
-                                    });
 
                                     try (EditSession editSession = session.createEditSession(wePlayer)) {
                                         BlockState blockState = BukkitAdapter.adapt(Material.AIR.createBlockData());
@@ -181,9 +152,10 @@ public class PhysicsCommands {
                             if (worldPhysics == null) {
                                 throw new IllegalArgumentException("The world is not managed by the physics engine");
                             }
-                            Vector3f pos1 = new Vector3f(sender.getLocation().getBlockX(), sender.getLocation().getBlockY(), sender.getLocation().getBlockZ());
-                            Vector3f pos2 = new Vector3f(sender.getLocation().getBlockX() + 16, sender.getLocation().getBlockY() + 16, sender.getLocation().getBlockZ() + 16);
-                            worldPhysics.convertChunk(pos1, pos2);
+                            int x = sender.getLocation().getBlockX();
+                            int y = sender.getLocation().getBlockY();
+                            int z = sender.getLocation().getBlockZ();
+                            worldPhysics.convertRegion(x, y, z, x + 16, y + 16, z + 16);
                             sender.sendMessage("Chunk converted");
                         })
                 )

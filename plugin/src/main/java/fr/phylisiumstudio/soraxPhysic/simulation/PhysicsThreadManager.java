@@ -1,6 +1,4 @@
-package fr.phylisiumstudio.logic;
-
-import fr.phylisiumstudio.logic.runnable.PhysicsThreadRunnable;
+package fr.phylisiumstudio.soraxPhysic.simulation;
 
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -24,12 +22,12 @@ public class PhysicsThreadManager {
     }
 
     /**
-     * Submit a task to the executor service
-     * @param worldPhysics The world physics
+     * Assign a simulation to the least busy physics thread
+     * @param simulation The world simulation
      */
-    public void registerWorld(WorldPhysics worldPhysics) {
+    public void registerWorld(WorldSimulation simulation) {
         PhysicsThreadRunnable physicsThreadRunnable = getLeastBusyThread();
-        physicsThreadRunnable.addWorld(worldPhysics);
+        physicsThreadRunnable.addWorld(simulation);
     }
 
     /**
@@ -39,8 +37,7 @@ public class PhysicsThreadManager {
     public void unregisterWorld(UUID worldId) {
         PhysicsThreadRunnable physicsThreadRunnable = getPhysicsTask(worldId);
         if (physicsThreadRunnable != null) {
-            WorldPhysics worldPhysics = physicsThreadRunnable.getWorld(worldId);
-            physicsThreadRunnable.removeWorld(worldPhysics);
+            physicsThreadRunnable.removeWorld(physicsThreadRunnable.getWorld(worldId));
         }
     }
 
@@ -80,7 +77,7 @@ public class PhysicsThreadManager {
 
     private PhysicsThreadRunnable getPhysicsTask(UUID worldId) {
         return physicsTasks.stream()
-                .filter(physicsThread -> physicsThread.getWorlds().stream().anyMatch(world -> world.getUniqueId().equals(worldId)))
+                .filter(physicsThread -> physicsThread.getWorld(worldId) != null)
                 .findFirst()
                 .orElse(null);
     }

@@ -20,8 +20,6 @@ dependencies {
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.4.2")
 
     implementation("dev.jorel:commandapi-paper-shade:12.1.0")
-    implementation("cz.advel.jbullet:jbullet:20101010-1")
-
     implementation(project(":api"))
     runtimeOnly(project(":engine-bullet"))
 
@@ -57,7 +55,11 @@ tasks {
 
     shadowJar {
         relocate("dev.jorel.commandapi", "fr.phylisiumstudio.commandapi")
-        minimize()
+        mergeServiceFiles()
+        minimize {
+            exclude(project(":engine-bullet"))
+            exclude(dependency("cz.advel.jbullet:jbullet:.*"))
+        }
     }
 
     assemble {

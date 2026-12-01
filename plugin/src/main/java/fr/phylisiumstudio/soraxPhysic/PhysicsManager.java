@@ -1,43 +1,47 @@
 package fr.phylisiumstudio.soraxPhysic;
 
-import fr.phylisiumstudio.logic.WorldManager;
-import fr.phylisiumstudio.logic.WorldPhysics;
+import fr.phylisiumstudio.physics.api.PhysicsEngine;
 import fr.phylisiumstudio.soraxPhysic.models.RigidBlock;
-import org.bukkit.*;
+import fr.phylisiumstudio.soraxPhysic.physics.WorldManager;
+import fr.phylisiumstudio.soraxPhysic.physics.WorldPhysics;
+import fr.phylisiumstudio.soraxPhysic.simulation.WorldSimulation;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.List;
+import java.util.UUID;
 
 public class PhysicsManager {
+    private final PhysicsEngine engine;
     private final WorldManager worldManager;
-    private final Logger logger = LoggerFactory.getLogger(PhysicsManager.class);
-    public static final Object lock = new Object();
-
 
     /**
      * Create a new physics manager
+     * @param engine the physics engine used for every world
      */
-    public PhysicsManager() {
+    public PhysicsManager(PhysicsEngine engine) {
+        this.engine = engine;
         this.worldManager = new WorldManager();
     }
 
     /**
-     * Register a world with the physics engine
-     *
-     * @param world The world to register
+     * Start simulating a world
+     * @param world The Bukkit world
+     * @return the world physics
      */
-    public void registerWorld(WorldPhysics world) {
-        this.worldManager.registerWorld(world);
+    public WorldPhysics createWorld(World world) {
+        WorldPhysics worldPhysics = new WorldPhysics(world, new WorldSimulation(world.getUID(), engine.createWorld()));
+        worldManager.registerWorld(worldPhysics);
+        return worldPhysics;
     }
 
     /**
-     * Unregister a world from the physics engine
-     * @param world The world to unregister
+     * Stop simulating a world. Unknown worlds are ignored.
+     * @param worldId The world id
      */
-    public void unregisterWorld(WorldPhysics world) {
-        this.worldManager.unregisterWorld(world);
+    public void unregisterWorld(UUID worldId) {
+        worldManager.unregisterWorld(worldId);
     }
 
     /**
@@ -51,11 +55,7 @@ public class PhysicsManager {
      * @return The rigid block
      */
     public RigidBlock createBox(Location location, BlockData data, float mass, float xScale, float yScale, float zScale) {
-        WorldPhysics world = getWorldPhysics(location.getWorld().getUID());
-        if (world == null) {
-            throw new IllegalArgumentException("The world is not managed by the physics engine");
-        }
-        return world.createBox(location, data, mass, xScale, yScale, zScale);
+        return requireWorld(location).createBox(location, data, mass, xScale, yScale, zScale);
     }
 
     /**
@@ -66,17 +66,20 @@ public class PhysicsManager {
      * @param radius The radius of the sphere
      */
     public void createSphere(Location location, BlockData data, float mass, float radius) {
+        requireWorld(location).createSphere(location, data, radius, mass);
+    }
+
+    private WorldPhysics requireWorld(Location location) {
         WorldPhysics world = getWorldPhysics(location.getWorld().getUID());
         if (world == null) {
             throw new IllegalArgumentException("The world is not managed by the physics engine");
         }
-        world.createSphere(location, data, radius, mass);
+        return world;
     }
 
     /**
-     * Get the physics object for the given world
      * @param uniqueId The unique id of the world
-     * @return The physics object or null if not found
+     * @return The world physics or null if not found
      */
     public WorldPhysics getWorldPhysics(UUID uniqueId) {
         return worldManager.getWorld(uniqueId);
@@ -86,51 +89,43 @@ public class PhysicsManager {
      * Clear all the physics objects
      */
     public void clear() {
-        worldManager.getWorlds().forEach((id, world) -> {
-            world.clear();
-        });
+        worldManager.getWorlds().forEach(WorldPhysics::clear);
     }
 
     /**
-     * Stop the physics engine
+     * Stop the physics threads and release the engine
      */
     public void stop() {
         worldManager.shutdown();
+        engine.close();
     }
 
     /**
      * Pause the physics simulation for all worlds
      */
     public void pauseAllWorlds() {
-        worldManager.getWorlds().forEach((id, world) -> {
-            world.setFreeze(true);
-        });
+        worldManager.getWorlds().forEach(world -> world.setFreeze(true));
     }
 
     /**
      * Resume the physics simulation for all worlds
      */
     public void resumeAllWorlds() {
-        worldManager.getWorlds().forEach((id, world) -> {
-            world.setFreeze(false);
-        });
+        worldManager.getWorlds().forEach(world -> world.setFreeze(false));
     }
 
     /**
-     * Get all the worlds being simulated
-     * @return The list of worlds
+     * @return The worlds being simulated
      */
     public List<WorldPhysics> getAllWorlds() {
-        return new ArrayList<>(worldManager.getWorlds().values());
+        return worldManager.getWorlds();
     }
 
     /**
-     * Check if a world is being simulated
      * @param worldId The unique id of the world
      * @return True if the world is being simulated
      */
     public boolean isWorldSimulated(UUID worldId) {
         return worldManager.isWorldRegistered(worldId);
     }
-
 }

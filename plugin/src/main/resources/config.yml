@@ -1,2 +1,3 @@
+engine: bullet
 right-click-pull: true
 left-click-push: true
