@@ -17,7 +17,6 @@ repositories {
 
 dependencies {
     paperweight.paperDevBundle("1.21.11-R0.1-SNAPSHOT")
-    // 7.4.2 is the last WorldEdit release built for Java 21; 7.4.3+ targets Java 25
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.4.2")
 
     implementation("dev.jorel:commandapi-paper-shade:12.1.0")
@@ -28,7 +27,6 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
-// Paper runs Mojang-mapped since 1.20.5: ship the dev jar as is, no reobfuscation
 paperweight.reobfArtifactConfiguration = ReobfArtifactConfiguration.MOJANG_PRODUCTION
 
 bukkitPluginYaml {
