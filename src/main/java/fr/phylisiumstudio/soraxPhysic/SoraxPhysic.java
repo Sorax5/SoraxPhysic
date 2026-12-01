@@ -2,7 +2,7 @@ package fr.phylisiumstudio.soraxPhysic;
 
 import com.sk89q.worldedit.WorldEdit;
 import dev.jorel.commandapi.CommandAPI;
-import dev.jorel.commandapi.CommandAPIBukkitConfig;
+import dev.jorel.commandapi.CommandAPIPaperConfig;
 import fr.phylisiumstudio.soraxPhysic.commands.PhysicsCommands;
 import fr.phylisiumstudio.soraxPhysic.listeners.RigidbodyListener;
 import fr.phylisiumstudio.soraxPhysic.listeners.PlayerActionListener;
@@ -20,7 +20,7 @@ public final class SoraxPhysic extends JavaPlugin {
 
     @Override
     public void onLoad() {
-        CommandAPI.onLoad(new CommandAPIBukkitConfig(this).verboseOutput(true));
+        CommandAPI.onLoad(new CommandAPIPaperConfig(this).verboseOutput(true));
 
         setupPhysics();
         setupCommands();
