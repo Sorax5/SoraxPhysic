@@ -38,4 +38,23 @@ class TerrainConverterTest {
     void emptyRegionGivesEmpty() {
         assertTrue(TerrainConverter.surfaceBoxes(0, 0, 0, 4, 4, 4, (x, y, z) -> true).isEmpty());
     }
+
+    @Test
+    void chunkBorderReadsNeighborChunks() {
+        TerrainConverter.ChunkAirSource flatWorld = (chunkX, chunkZ) -> (x, y, z) -> y >= 64;
+        TerrainConverter.AirTest air = TerrainConverter.regionAirTest(0, 0, 16, 16, -64, 320, flatWorld);
+
+        Shape.Compound result = TerrainConverter.surfaceBoxes(0, 0, 0, 16, 256, 16, air).orElseThrow();
+
+        assertEquals(256, result.children().size());
+    }
+
+    @Test
+    void outsideWorldHeightIsAir() {
+        TerrainConverter.AirTest air = TerrainConverter.regionAirTest(0, 0, 16, 16, 0, 256, (chunkX, chunkZ) -> (x, y, z) -> false);
+
+        assertTrue(air.isAir(0, -1, 0));
+        assertTrue(air.isAir(0, 256, 0));
+        assertFalse(air.isAir(0, 0, 0));
+    }
 }

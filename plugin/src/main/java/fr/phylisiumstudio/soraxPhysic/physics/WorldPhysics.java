@@ -17,9 +17,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -164,27 +162,14 @@ public class WorldPhysics {
         int minX = Math.min(x1, x2), minY = Math.min(y1, y2), minZ = Math.min(z1, z2);
         int maxX = Math.max(x1, x2), maxY = Math.max(y1, y2), maxZ = Math.max(z1, z2);
 
-        Map<Long, ChunkSnapshot> snapshots = new HashMap<>();
-        for (int chunkX = minX >> 4; chunkX <= (maxX - 1) >> 4; chunkX++) {
-            for (int chunkZ = minZ >> 4; chunkZ <= (maxZ - 1) >> 4; chunkZ++) {
-                snapshots.put(chunkKey(chunkX, chunkZ), world.getChunkAt(chunkX, chunkZ).getChunkSnapshot());
-            }
-        }
-
-        int worldMinY = world.getMinHeight();
-        int worldMaxY = world.getMaxHeight();
-        TerrainConverter.AirTest air = (x, y, z) -> {
-            ChunkSnapshot snapshot = snapshots.get(chunkKey(x >> 4, z >> 4));
-            // outside of the captured chunks or of the world height: treated as air
-            return snapshot == null || y < worldMinY || y >= worldMaxY || snapshot.getBlockType(x & 15, y, z & 15).isAir();
-        };
+        TerrainConverter.AirTest air = TerrainConverter.regionAirTest(minX, minZ, maxX, maxZ,
+                world.getMinHeight(), world.getMaxHeight(), (chunkX, chunkZ) -> {
+                    ChunkSnapshot snapshot = world.getChunkAt(chunkX, chunkZ).getChunkSnapshot();
+                    return (x, y, z) -> snapshot.getBlockType(x & 15, y, z & 15).isAir();
+                });
 
         TerrainConverter.surfaceBoxes(minX, minY, minZ, maxX, maxY, maxZ, air).ifPresent(terrain ->
                 simulation.add(new BodyDefinition(terrain, 0, new Vector3f(), new Quaternionf(), RESTITUTION, FRICTION)));
-    }
-
-    private static long chunkKey(int chunkX, int chunkZ) {
-        return ((long) chunkX << 32) | (chunkZ & 0xFFFFFFFFL);
     }
 
     public float getTimespan() {
