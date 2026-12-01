@@ -19,17 +19,17 @@ public class PhysicsThreadRunnable implements Runnable {
 
     @Override
     public void run() {
-        try {
-            Instant start = Instant.now();
-            for (WorldSimulation simulation : simulations) {
+        Instant start = Instant.now();
+        for (WorldSimulation simulation : simulations) {
+            try {
                 simulation.tick();
+            } catch (Throwable e) {
+                logger.error("Error in world {} on physics thread #{}", simulation.worldId(), id, e);
             }
-            Duration duration = Duration.between(start, Instant.now());
-            if (duration.toMillis() > 100) {
-                logger.warn("PhysicsTask #{} is running slow: {}ms", id, duration.toMillis());
-            }
-        } catch (Exception e) {
-            logger.error("Error in world physics thread #{}", id, e);
+        }
+        Duration duration = Duration.between(start, Instant.now());
+        if (duration.toMillis() > 100) {
+            logger.warn("PhysicsTask #{} is running slow: {}ms", id, duration.toMillis());
         }
     }
 

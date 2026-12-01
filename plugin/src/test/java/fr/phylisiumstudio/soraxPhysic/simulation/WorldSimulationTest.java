@@ -1,7 +1,9 @@
 package fr.phylisiumstudio.soraxPhysic.simulation;
 
 import fr.phylisiumstudio.physics.api.BodyDefinition;
+import fr.phylisiumstudio.physics.api.PhysicsBody;
 import fr.phylisiumstudio.physics.api.PhysicsEngine;
+import fr.phylisiumstudio.physics.api.PhysicsWorld;
 import fr.phylisiumstudio.physics.api.Shape;
 import fr.phylisiumstudio.physics.bullet.BulletPhysicsEngine;
 import org.joml.Quaternionf;
@@ -103,6 +105,43 @@ class WorldSimulationTest {
 
         assertDoesNotThrow(simulation::tick);
         assertDoesNotThrow(simulation::close);
+    }
+
+    @Test
+    void failingCommandDoesNotBlockTheNextOnes() {
+        WorldSimulation failing = new WorldSimulation(UUID.randomUUID(), new FailOnHeavyBodyWorld(engine.createWorld()));
+        failing.add(new BodyDefinition(new Shape.Box(new Vector3f(0.5f)), 2, new Vector3f(), new Quaternionf(), 0, 0.5f));
+        UUID good = failing.add(boxAt(10));
+
+        assertDoesNotThrow(failing::tick);
+        assertTrue(failing.snapshot().containsKey(good));
+        failing.close();
+    }
+
+    /** Delegates to a real world but refuses bodies of mass 2. */
+    private record FailOnHeavyBodyWorld(PhysicsWorld delegate) implements PhysicsWorld {
+        @Override
+        public PhysicsBody addBody(BodyDefinition definition) {
+            if (definition.mass() == 2) {
+                throw new IllegalStateException("refused");
+            }
+            return delegate.addBody(definition);
+        }
+
+        @Override
+        public void removeBody(PhysicsBody body) {
+            delegate.removeBody(body);
+        }
+
+        @Override
+        public void step(float deltaSeconds, int maxSubSteps) {
+            delegate.step(deltaSeconds, maxSubSteps);
+        }
+
+        @Override
+        public void close() {
+            delegate.close();
+        }
     }
 
     private void ticks(int count) {

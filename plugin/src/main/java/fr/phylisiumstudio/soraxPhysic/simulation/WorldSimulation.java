@@ -6,6 +6,8 @@ import fr.phylisiumstudio.physics.api.PhysicsWorld;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -29,6 +31,7 @@ public final class WorldSimulation implements AutoCloseable {
     private final Map<UUID, PhysicsBody> bodies = new HashMap<>();
     private final Queue<Runnable> commands = new ConcurrentLinkedQueue<>();
     private final Lock lock = new ReentrantLock();
+    private final Logger logger = LoggerFactory.getLogger(WorldSimulation.class);
 
     private volatile Map<UUID, BodyState> snapshot = Map.of();
     private volatile boolean frozen;
@@ -105,7 +108,11 @@ public final class WorldSimulation implements AutoCloseable {
             }
             Runnable command;
             while ((command = commands.poll()) != null) {
-                command.run();
+                try {
+                    command.run();
+                } catch (RuntimeException e) {
+                    logger.error("Physics command failed in world {}", worldId, e);
+                }
             }
             if (active && !frozen) {
                 world.step(timespan, maxSubSteps);
