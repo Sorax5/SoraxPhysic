@@ -3,3 +3,5 @@ plugins {
 }
 
 rootProject.name = "SoraxPhysic"
+
+include("api", "engine-bullet", "plugin")

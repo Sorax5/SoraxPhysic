@@ -43,7 +43,7 @@ jobs:
       - name: Build with Gradle
         run: |
           chmod 777 gradlew
-          ./gradlew shadowJar
+          ./gradlew build
           git_hash=$(git rev-parse --short "$GITHUB_SHA")
           echo "git_hash=$git_hash" >> $GITHUB_ENV
           echo "snapshotVersion=5.5-SNAPSHOT" >> $GITHUB_ENV
@@ -52,4 +52,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SoraxPhysic-${{ env.git_hash }}-${{ steps.version.outputs.version }}.jar
-          path: build/libs/SoraxPhysic*.jar
+          path: plugin/build/libs/SoraxPhysic*.jar
